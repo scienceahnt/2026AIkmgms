@@ -135,6 +135,34 @@
   .center{text-align:center}
   .hidden{display:none}
   .flash{font-size:13px;color:#6b6450;text-align:center;margin-top:14px}
+
+  /* leaderboard */
+  .lb{margin-top:20px;text-align:left;border-top:1px dashed var(--line);padding-top:20px}
+  .lb-head{font-weight:800;font-size:15px;text-align:center;margin-bottom:14px;letter-spacing:.02em}
+  .lb-list{list-style:none;display:flex;flex-direction:column;gap:8px}
+  .lb-list li{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 14px;border-radius:11px;background:var(--paper);
+    border:1px solid var(--line);font-size:15px;
+  }
+  .lb-list li .rk{
+    width:26px;height:26px;flex:none;border-radius:50%;
+    display:grid;place-items:center;font-weight:800;font-size:13px;
+    background:#fff;border:1px solid var(--line);
+  }
+  .lb-list li:nth-child(1) .rk{background:#ffd75e;border-color:#e8b933;color:#7a5a00}
+  .lb-list li:nth-child(2) .rk{background:#dde3ea;border-color:#b9c2cd;color:#4a5663}
+  .lb-list li:nth-child(3) .rk{background:#f0c89a;border-color:#d6a36a;color:#7a4c1e}
+  .lb-list li .nm{flex:1;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lb-list li .pt{font-weight:800;color:var(--teal-dark)}
+  .lb-list li.me{border-color:var(--gold);background:#fff7ea;box-shadow:0 0 0 2px rgba(232,163,61,.25)}
+  .myrank{
+    margin-top:14px;text-align:center;font-size:15px;font-weight:800;
+    background:linear-gradient(135deg,var(--teal),var(--teal-dark));
+    color:#fff;padding:13px;border-radius:12px;
+  }
+  .myrank .big{font-size:22px}
+  .lb-loading{text-align:center;color:#6b6450;font-size:14px;padding:10px}
 </style>
 </head>
 <body>
@@ -190,6 +218,13 @@
       <div class="bd"><div class="v" id="rSp">0</div><div class="l">속도 점수 (30)</div></div>
     </div>
     <div class="savemsg" id="saveMsg">기록 저장 중…</div>
+
+    <div id="leaderboard" class="lb hidden">
+      <div class="lb-head">🏆 실시간 순위 TOP 5</div>
+      <ol class="lb-list" id="lbList"></ol>
+      <div class="myrank" id="myRank"></div>
+    </div>
+
     <button class="btn btn-teal" id="againBtn">다시 도전하기</button>
   </section>
 </div>
@@ -423,8 +458,11 @@ function finish(){
   show("result");
   animateScore(finalScore);
 
-  // 시트 전송
+  // 시트 전송 (이번 제출을 식별할 고유 ID 포함)
+  const submitId = Date.now() + "-" + Math.random().toString(36).slice(2,8);
+  myLastScore = finalScore;
   sendToSheet({
+    sid:submitId,
     name:playerName, correct:correctCount, total:TOTAL_Q,
     timeSec:Number(timeSec.toFixed(1)),
     scoreCorrect, scoreSpeed, finalScore
@@ -440,8 +478,11 @@ function animateScore(target){
   const iv=setInterval(()=>{cur+=step;if(cur>=target){cur=target;clearInterval(iv);}el.textContent=cur;},25);
 }
 
+let myLastScore = 0, lastSubmitId = "";
+
 function sendToSheet(data){
   const msg=$("#saveMsg");
+  lastSubmitId = data.sid;
   if(!SCRIPT_URL){
     msg.textContent="⚠ 시트 미연결 — 점수는 화면에만 표시됩니다";
     msg.className="savemsg err";
@@ -453,12 +494,72 @@ function sendToSheet(data){
     body:JSON.stringify(data)
     // 주의: Content-Type 헤더를 넣지 않아야 Apps Script가 preflight 없이 받습니다
   })
-  .then(()=>{msg.textContent="✓ 기록이 저장되었습니다!";msg.className="savemsg ok";})
+  .then(()=>{
+    msg.textContent="✓ 기록이 저장되었습니다!";msg.className="savemsg ok";
+    loadLeaderboard();   // 저장 후 순위 불러오기
+  })
   .catch(()=>{msg.textContent="✗ 저장 실패 — 네트워크를 확인하세요";msg.className="savemsg err";});
 }
 
+function loadLeaderboard(){
+  const lb=$("#leaderboard"), list=$("#lbList"), mine=$("#myRank");
+  lb.classList.remove("hidden");
+  list.innerHTML='<div class="lb-loading">순위 불러오는 중…</div>';
+  mine.textContent="";
+  // 저장 직후라 시트 반영에 약간 시간이 필요 → 잠깐 대기 후 조회
+  setTimeout(()=>{
+    fetch(SCRIPT_URL)
+      .then(r=>r.json())
+      .then(rows=>renderLeaderboard(rows))
+      .catch(()=>{ list.innerHTML='<div class="lb-loading">순위를 불러오지 못했어요</div>'; });
+  }, 1200);
+}
+
+function renderLeaderboard(rows){
+  const list=$("#lbList"), mine=$("#myRank");
+  if(!rows || !rows.length){
+    list.innerHTML='<div class="lb-loading">아직 기록이 없어요</div>';
+    return;
+  }
+  // 백엔드가 이미 점수 내림차순 + 시간 오름차순 정렬해서 보냄
+  // 내 순위: 고유 sid가 있으면 그것으로, 없으면 닉네임+점수로 추정
+  let myIndex = rows.findIndex(r => r.sid && r.sid === lastSubmitId);
+  if(myIndex < 0){
+    myIndex = rows.findIndex(r => r.name === playerName && r.finalScore === myLastScore);
+  }
+  const myRankNum = myIndex >= 0 ? myIndex + 1 : null;
+
+  // TOP 5 그리기
+  list.innerHTML="";
+  rows.slice(0,5).forEach((r,i)=>{
+    const li=document.createElement("li");
+    if(i === myIndex) li.classList.add("me");
+    li.innerHTML=`<span class="rk">${i+1}</span>`+
+                 `<span class="nm">${escapeHtml(r.name)}</span>`+
+                 `<span class="pt">${r.finalScore}점</span>`;
+    list.appendChild(li);
+  });
+
+  // 내 순위 띠
+  if(myRankNum){
+    const total=rows.length;
+    if(myRankNum<=5){
+      mine.innerHTML=`🎉 현재 <span class="big">${myRankNum}등</span> / 총 ${total}명 — TOP 5 진입!`;
+    }else{
+      mine.innerHTML=`현재 <span class="big">${myRankNum}등</span> / 총 ${total}명`;
+    }
+  }else{
+    mine.textContent="";
+  }
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 $("#againBtn").addEventListener("click",()=>{
-  $("#nameInput").value=playerName;     // 이름 유지
+  $("#nameInput").value=playerName;     // 닉네임 유지
+  $("#leaderboard").classList.add("hidden");
   show("start");
 });
 </script>
