@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>상식 퀴즈 대회</title>
+<style>
+  :root{
+    --ink:#1a2238;
+    --paper:#fdfaf3;
+    --gold:#e8a33d;
+    --gold-dark:#c9821f;
+    --teal:#0f7b82;
+    --teal-dark:#0a565b;
+    --coral:#e2574c;
+    --line:#d8cfb8;
+    --good:#1f9d6b;
+    --bad:#d65040;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo',-apple-system,sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(232,163,61,.12), transparent 40%),
+      radial-gradient(circle at 88% 92%, rgba(15,123,130,.12), transparent 40%),
+      var(--paper);
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:20px;
+  }
+  .card{
+    width:100%;max-width:560px;
+    background:#fffefb;
+    border:1px solid var(--line);
+    border-radius:22px;
+    box-shadow:0 18px 50px -20px rgba(26,34,56,.4);
+    overflow:hidden;
+  }
+  .pad{padding:34px 30px}
+  .eyebrow{
+    font-size:13px;font-weight:700;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--teal);
+    display:flex;align-items:center;gap:8px;margin-bottom:14px;
+  }
+  .eyebrow::before{content:"";width:26px;height:2px;background:var(--gold)}
+  h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin-bottom:10px}
+  .sub{color:#6b6450;font-size:15px;line-height:1.6;margin-bottom:26px}
+  label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+  input[type=text]{
+    width:100%;padding:15px 16px;font-size:17px;
+    border:2px solid var(--line);border-radius:13px;
+    background:var(--paper);color:var(--ink);outline:none;
+    transition:border-color .15s;
+  }
+  input[type=text]:focus{border-color:var(--teal)}
+  .btn{
+    width:100%;border:none;cursor:pointer;
+    font-size:17px;font-weight:800;letter-spacing:.01em;
+    padding:16px;border-radius:13px;margin-top:18px;
+    transition:transform .08s, box-shadow .15s;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--gold),var(--gold-dark));
+    color:#fff;box-shadow:0 8px 20px -8px var(--gold-dark);
+  }
+  .btn-teal{
+    background:linear-gradient(135deg,var(--teal),var(--teal-dark));
+    color:#fff;box-shadow:0 8px 20px -8px var(--teal-dark);
+  }
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+
+  /* progress bar */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 22px;background:var(--ink);color:#fff;
+  }
+  .qcount{font-weight:800;font-size:15px;letter-spacing:.03em}
+  .timer{
+    font-variant-numeric:tabular-nums;font-weight:800;font-size:18px;
+    background:rgba(255,255,255,.13);padding:5px 14px;border-radius:20px;
+    display:flex;align-items:center;gap:7px;
+  }
+  .timer::before{content:"⏱"}
+  .pbar{height:5px;background:#eee;}
+  .pbar > div{height:100%;background:linear-gradient(90deg,var(--gold),var(--teal));transition:width .3s}
+
+  .tag{
+    display:inline-block;font-size:12px;font-weight:700;letter-spacing:.05em;
+    padding:4px 11px;border-radius:20px;margin-bottom:16px;
+  }
+  .tag.calc{background:#e7f3f0;color:var(--teal-dark)}
+  .tag.know{background:#fbeedd;color:var(--gold-dark)}
+  .qtext{font-size:22px;line-height:1.45;font-weight:700;margin-bottom:24px;min-height:62px}
+  .opts{display:flex;flex-direction:column;gap:11px}
+  .opt{
+    text-align:left;padding:15px 17px;font-size:16px;font-weight:600;
+    border:2px solid var(--line);border-radius:13px;background:#fff;
+    cursor:pointer;transition:all .12s;color:var(--ink);
+    display:flex;align-items:center;gap:12px;
+  }
+  .opt:hover{border-color:var(--teal);background:var(--paper)}
+  .opt .key{
+    width:26px;height:26px;flex:none;border-radius:7px;
+    background:var(--paper);border:1px solid var(--line);
+    display:grid;place-items:center;font-weight:800;font-size:14px;
+  }
+  .opt.correct{border-color:var(--good);background:#eafaf2}
+  .opt.correct .key{background:var(--good);color:#fff;border-color:var(--good)}
+  .opt.wrong{border-color:var(--bad);background:#fdeeec}
+  .opt.wrong .key{background:var(--bad);color:#fff;border-color:var(--bad)}
+  .opt[disabled]{cursor:default}
+
+  /* result */
+  .score-ring{
+    width:170px;height:170px;margin:6px auto 20px;position:relative;
+  }
+  .score-ring svg{transform:rotate(-90deg)}
+  .score-ring .num{
+    position:absolute;inset:0;display:grid;place-items:center;
+    flex-direction:column;text-align:center;
+  }
+  .score-ring .big{font-size:46px;font-weight:800;line-height:1}
+  .score-ring .small{font-size:13px;color:#6b6450;font-weight:700;margin-top:2px}
+  .breakdown{
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0;
+  }
+  .bd{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:15px;text-align:center}
+  .bd .v{font-size:24px;font-weight:800}
+  .bd .l{font-size:12px;color:#6b6450;font-weight:700;margin-top:3px}
+  .savemsg{text-align:center;font-size:14px;font-weight:700;margin-top:6px;min-height:22px}
+  .savemsg.ok{color:var(--good)}
+  .savemsg.err{color:var(--bad)}
+  .center{text-align:center}
+  .hidden{display:none}
+  .flash{font-size:13px;color:#6b6450;text-align:center;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- 1. 시작 화면 -->
+  <section id="screen-start" class="pad">
+    <div class="eyebrow">경민여중 상식 한마당</div>
+    <h1>상식 퀴즈 대회</h1>
+    <p class="sub">문제를 빠르고 정확하게! 매번 새로운 문제가 출제됩니다.<br>닉네임을 적고 시작하면 점수가 자동으로 기록돼요.</p>
+    <label for="nameInput">닉네임</label>
+    <input type="text" id="nameInput" placeholder="예: 번개손, 퀴즈왕, 코딩고수" autocomplete="off" maxlength="12">
+    <button class="btn btn-primary" id="startBtn">퀴즈 시작하기</button>
+    <p class="flash">총 10문제 · 정답 70% + 속도 30%로 100점 환산</p>
+  </section>
+
+  <!-- 2. 퀴즈 화면 -->
+  <section id="screen-quiz" class="hidden">
+    <div class="topbar">
+      <span class="qcount" id="qcount">1 / 10</span>
+      <span class="timer" id="timer">0.0s</span>
+    </div>
+    <div class="pbar"><div id="pbar" style="width:10%"></div></div>
+    <div class="pad">
+      <span class="tag" id="qtag">상식</span>
+      <div class="qtext" id="qtext">문제를 준비 중…</div>
+      <div class="opts" id="opts"></div>
+    </div>
+  </section>
+
+  <!-- 3. 결과 화면 -->
+  <section id="screen-result" class="pad center hidden">
+    <div class="eyebrow" style="justify-content:center">결과 발표</div>
+    <h1 id="resultName" style="font-size:26px">수고했어요!</h1>
+    <div class="score-ring">
+      <svg width="170" height="170">
+        <circle cx="85" cy="85" r="74" fill="none" stroke="#eee" stroke-width="14"/>
+        <circle id="ring" cx="85" cy="85" r="74" fill="none" stroke="url(#g)" stroke-width="14"
+                stroke-linecap="round" stroke-dasharray="465" stroke-dashoffset="465"/>
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#e8a33d"/><stop offset="1" stop-color="#0f7b82"/>
+        </linearGradient></defs>
+      </svg>
+      <div class="num">
+        <div class="big" id="finalScore">0</div>
+        <div class="small">100점 만점</div>
+      </div>
+    </div>
+    <div class="breakdown">
+      <div class="bd"><div class="v" id="rCorrect">0/10</div><div class="l">맞춘 개수</div></div>
+      <div class="bd"><div class="v" id="rTime">0.0s</div><div class="l">걸린 시간</div></div>
+      <div class="bd"><div class="v" id="rSc">0</div><div class="l">정답 점수 (70)</div></div>
+      <div class="bd"><div class="v" id="rSp">0</div><div class="l">속도 점수 (30)</div></div>
+    </div>
+    <div class="savemsg" id="saveMsg">기록 저장 중…</div>
+    <button class="btn btn-teal" id="againBtn">다시 도전하기</button>
+  </section>
+</div>
+
+<script>
+/* ============================================================
+   ⚙️ 설정: 아래 SCRIPT_URL에 Apps Script 웹 앱 URL을 붙여넣으세요.
+   (붙여넣지 않으면 점수는 화면에만 표시되고 시트엔 저장되지 않습니다)
+   ============================================================ */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw3Rv199H9yoNxqlQWHNH7mNhh7KQEyJA3E-RVp04_V4TASSy8_aIKylWDQOG3IpHXY/exec";   // 예: "https://script.google.com/macros/s/AKfyc.../exec"
+
+const TOTAL_Q = 10;
+const W_CORRECT = 70;          // 정답 배점
+const W_SPEED   = 30;          // 속도 배점
+const PAR_TIME  = 90;          // 기준 시간(초). 이 시간 안에 끝내면 속도 만점에 가까움
+const FAST_TIME = 30;          // 이 시간 이하면 속도 만점
+
+/* ---------- 지식형 상식 풀 (랜덤 출제) ---------- */
+const KNOWLEDGE = [
+  ["세계에서 가장 긴 강은?", ["나일강","아마존강","양쯔강","미시시피강"], 0],
+  ["한글을 창제한 조선의 왕은?", ["세종대왕","태조","정조","영조"], 0],
+  ["물의 화학 기호는?", ["H₂O","CO₂","O₂","NaCl"], 0],
+  ["태양계에서 가장 큰 행성은?", ["목성","토성","지구","화성"], 0],
+  ["피카소가 활동한 미술 사조와 관련 깊은 것은?", ["입체주의","인상주의","초현실주의","낭만주의"], 0],
+  ["빛의 삼원색이 아닌 것은?", ["노랑","빨강","초록","파랑"], 0],
+  ["대한민국의 제헌절은 몇 월?", ["7월","8월","6월","10월"], 0],
+  ["DNA의 기본 단위를 무엇이라 하나?", ["뉴클레오타이드","아미노산","포도당","지방산"], 0],
+  ["올림픽 오륜기의 고리 개수는?", ["5개","4개","6개","7개"], 0],
+  ["'햄릿'을 쓴 작가는?", ["셰익스피어","톨스토이","괴테","단테"], 0],
+  ["지구에서 가장 가까운 별(태양 제외)은?", ["프록시마 센타우리","시리우스","북극성","베텔게우스"], 0],
+  ["소리의 크기를 나타내는 단위는?", ["데시벨","헤르츠","와트","줄"], 0],
+  ["인체에서 가장 큰 장기는?", ["피부","간","폐","심장"], 0],
+  ["삼국 중 가장 먼저 멸망한 나라는?", ["백제","고구려","신라","가야"], 0],
+  ["피타고라스 정리는 무엇에 관한 것인가?", ["직각삼각형","원의 넓이","평행선","비례식"], 0],
+  ["광합성에 꼭 필요한 기체는?", ["이산화탄소","산소","질소","수소"], 0],
+  ["세계에서 인구가 가장 많은 나라는?", ["인도","중국","미국","인도네시아"], 0],
+  ["'모나리자'를 그린 화가는?", ["레오나르도 다빈치","미켈란젤로","라파엘로","고흐"], 0],
+  ["우리 몸에서 혈액을 펌프질하는 기관은?", ["심장","폐","간","콩팥"], 0],
+  ["1년 중 낮이 가장 긴 날은?", ["하지","동지","춘분","추분"], 0],
+  ["한국의 화폐 '만 원'권에 그려진 인물은?", ["세종대왕","이순신","신사임당","이황"], 0],
+  ["전류의 단위는?", ["암페어","볼트","옴","와트"], 0],
+  ["가장 가벼운 원소는?", ["수소","헬륨","산소","탄소"], 0],
+  ["'백설공주'에 나오는 난쟁이의 수는?", ["7명","5명","6명","8명"], 0],
+  ["바다에서 밀물과 썰물을 일으키는 주요 원인은?", ["달의 인력","바람","해류","수온"], 0],
+  ["대한민국의 수도는?", ["서울","부산","인천","대전"], 0],
+  ["식물이 물을 흡수하는 기관은?", ["뿌리","잎","줄기","꽃"], 0],
+  ["무지개는 보통 몇 가지 색으로 표현하나?", ["7가지","5가지","6가지","8가지"], 0],
+  ["컴퓨터에서 1바이트는 몇 비트인가?", ["8비트","4비트","16비트","2비트"], 0],
+  ["조선 시대에 거북선을 만든 장군은?", ["이순신","권율","김유신","강감찬"], 0],
+];
+
+/* ---------- 자동생성형 문제 (계산·논리, 무한) ---------- */
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+function ri(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+
+// 정답과 함께 보기를 만드는 헬퍼: 오답 3개를 정답 근처 값으로 생성
+function buildChoices(answer, distractFn){
+  const set = new Set([answer]);
+  let guard=0;
+  while(set.size<4 && guard<50){ set.add(distractFn()); guard++; }
+  while(set.size<4){ set.add(answer + (set.size)); } // 안전장치
+  const arr = shuffle([...set]);
+  return { options: arr.map(String), correct: arr.indexOf(answer) };
+}
+
+const GENERATORS = [
+  // 단위 변환: km → m
+  function(){
+    const km = ri(2,9);
+    const ans = km*1000;
+    const c = buildChoices(ans, ()=> ans + 100*ri(-3,3) || ans+100);
+    return { tag:"계산", q:`${km}km는 몇 m일까요?`, ...c };
+  },
+  // 비율: 전체 중 백분율
+  function(){
+    const total = ri(4,10)*5;          // 20~50
+    const pct = [10,20,25,50][ri(0,3)];
+    const ans = total*pct/100;
+    const c = buildChoices(ans, ()=> ans + ri(-4,4) || ans+1);
+    return { tag:"계산", q:`${total}명의 ${pct}%는 몇 명일까요?`, ...c };
+  },
+  // 수열: 등차수열 다음 항
+  function(){
+    const start=ri(1,9), d=ri(2,6);
+    const seq=[start,start+d,start+2*d,start+3*d];
+    const ans=start+4*d;
+    const c = buildChoices(ans, ()=> ans + d*ri(-2,2) || ans+d);
+    return { tag:"논리", q:`${seq.join(", ")}, ? — 다음에 올 숫자는?`, ...c };
+  },
+  // 평균
+  function(){
+    const n=ri(3,4);
+    const nums=Array.from({length:n},()=>ri(2,10)*5);
+    const ans=nums.reduce((a,b)=>a+b,0)/n;
+    const c = buildChoices(ans, ()=> ans + 5*ri(-3,3) || ans+5);
+    return { tag:"계산", q:`${nums.join(", ")}의 평균은?`, ...c };
+  },
+  // 시간 계산
+  function(){
+    const h=ri(1,3), m=ri(1,5)*10;
+    const ans=h*60+m;
+    const c = buildChoices(ans, ()=> ans + 10*ri(-4,4) || ans+10);
+    return { tag:"계산", q:`${h}시간 ${m}분은 모두 몇 분일까요?`, ...c };
+  },
+  // 거스름돈
+  function(){
+    const price=ri(3,9)*1000 + ri(1,9)*100;
+    const paid=Math.ceil(price/1000)*1000 + (Math.random()<.5?0:1000);
+    const ans=paid-price;
+    const c = buildChoices(ans, ()=> ans + 100*ri(-3,3) || ans+100);
+    return { tag:"계산", q:`${price.toLocaleString()}원짜리 물건을 ${paid.toLocaleString()}원으로 샀어요. 거스름돈은?`, ...c };
+  },
+  // 홀짝/배수 논리
+  function(){
+    const base=ri(3,7);
+    const k=ri(4,7);
+    const ans=base*k;
+    const c = buildChoices(ans, ()=> base*(k+ri(-2,2)) || ans+base);
+    return { tag:"논리", q:`${base}의 ${k}배는 얼마일까요?`, ...c };
+  },
+  // 도형: 직사각형 넓이
+  function(){
+    const a=ri(3,12), b=ri(3,12);
+    const ans=a*b;
+    const c = buildChoices(ans, ()=> (a+ri(-2,2))*(b) || ans+a);
+    return { tag:"계산", q:`가로 ${a}cm, 세로 ${b}cm인 직사각형의 넓이는? (cm²)`, ...c };
+  },
+];
+
+/* ---------- 한 회 문제 세트 만들기 (혼합) ---------- */
+function buildQuizSet(){
+  const set=[];
+  // 자동생성 5문제
+  for(let i=0;i<5;i++){
+    const gen=GENERATORS[ri(0,GENERATORS.length-1)];
+    set.push(gen());
+  }
+  // 지식형 상식 5문제 (중복 없이)
+  const picked=shuffle(KNOWLEDGE).slice(0,5);
+  for(const item of picked){
+    const [q,opts,correctIdx]=item;
+    const indexed=opts.map((t,i)=>({t,ok:i===correctIdx}));
+    const sh=shuffle(indexed);
+    set.push({
+      tag:"상식", q,
+      options:sh.map(o=>o.t),
+      correct:sh.findIndex(o=>o.ok)
+    });
+  }
+  return shuffle(set);   // 자동생성/상식 순서까지 섞기
+}
+
+/* ---------- 진행 상태 ---------- */
+let quiz=[], idx=0, correctCount=0, startTime=0, timerId=null, playerName="";
+
+const $=s=>document.querySelector(s);
+const screens={start:$("#screen-start"),quiz:$("#screen-quiz"),result:$("#screen-result")};
+function show(name){for(const k in screens)screens[k].classList.add("hidden");screens[name].classList.remove("hidden");}
+
+$("#startBtn").addEventListener("click",()=>{
+  const n=$("#nameInput").value.trim();
+  if(!n){$("#nameInput").focus();$("#nameInput").style.borderColor="var(--coral)";return;}
+  playerName=n;
+  quiz=buildQuizSet(); idx=0; correctCount=0;
+  show("quiz");
+  startTime=performance.now();
+  timerId=setInterval(updTimer,100);
+  renderQ();
+});
+$("#nameInput").addEventListener("keydown",e=>{if(e.key==="Enter")$("#startBtn").click();});
+
+function updTimer(){
+  const t=(performance.now()-startTime)/1000;
+  $("#timer").textContent=t.toFixed(1)+"s";
+}
+
+function renderQ(){
+  const item=quiz[idx];
+  $("#qcount").textContent=`${idx+1} / ${TOTAL_Q}`;
+  $("#pbar").style.width=`${(idx)/TOTAL_Q*100}%`;
+  const tag=$("#qtag");
+  tag.textContent=item.tag;
+  tag.className="tag "+(item.tag==="상식"?"know":"calc");
+  $("#qtext").textContent=item.q;
+  const box=$("#opts");box.innerHTML="";
+  const keys=["A","B","C","D"];
+  item.options.forEach((opt,i)=>{
+    const b=document.createElement("button");
+    b.className="opt";
+    b.innerHTML=`<span class="key">${keys[i]}</span><span>${opt}</span>`;
+    b.addEventListener("click",()=>answer(i,b));
+    box.appendChild(b);
+  });
+}
+
+function answer(choice,btnEl){
+  const item=quiz[idx];
+  const buttons=[...document.querySelectorAll(".opt")];
+  buttons.forEach(b=>b.disabled=true);
+  buttons[item.correct].classList.add("correct");
+  if(choice===item.correct){correctCount++;}
+  else{btnEl.classList.add("wrong");}
+  setTimeout(()=>{
+    idx++;
+    if(idx<TOTAL_Q){renderQ();}
+    else{finish();}
+  },650);
+}
+
+function finish(){
+  clearInterval(timerId);
+  $("#pbar").style.width="100%";
+  const timeSec=(performance.now()-startTime)/1000;
+
+  // 정답 점수
+  const scoreCorrect=Math.round(correctCount/TOTAL_Q*W_CORRECT);
+  // 속도 점수: FAST_TIME 이하=만점, PAR_TIME 이상=0점, 사이는 선형
+  let speedRatio;
+  if(timeSec<=FAST_TIME)speedRatio=1;
+  else if(timeSec>=PAR_TIME)speedRatio=0;
+  else speedRatio=(PAR_TIME-timeSec)/(PAR_TIME-FAST_TIME);
+  const scoreSpeed=Math.round(speedRatio*W_SPEED);
+  const finalScore=scoreCorrect+scoreSpeed;
+
+  // 화면 표시
+  $("#resultName").textContent=`${playerName} 님, 수고했어요!`;
+  $("#rCorrect").textContent=`${correctCount}/${TOTAL_Q}`;
+  $("#rTime").textContent=`${timeSec.toFixed(1)}s`;
+  $("#rSc").textContent=scoreCorrect;
+  $("#rSp").textContent=scoreSpeed;
+  show("result");
+  animateScore(finalScore);
+
+  // 시트 전송
+  sendToSheet({
+    name:playerName, correct:correctCount, total:TOTAL_Q,
+    timeSec:Number(timeSec.toFixed(1)),
+    scoreCorrect, scoreSpeed, finalScore
+  });
+}
+
+function animateScore(target){
+  const ring=$("#ring"), full=465;
+  ring.style.transition="stroke-dashoffset 1.1s ease-out";
+  ring.style.strokeDashoffset=full*(1-target/100);
+  const el=$("#finalScore");let cur=0;
+  const step=Math.max(1,Math.round(target/40));
+  const iv=setInterval(()=>{cur+=step;if(cur>=target){cur=target;clearInterval(iv);}el.textContent=cur;},25);
+}
+
+function sendToSheet(data){
+  const msg=$("#saveMsg");
+  if(!SCRIPT_URL){
+    msg.textContent="⚠ 시트 미연결 — 점수는 화면에만 표시됩니다";
+    msg.className="savemsg err";
+    return;
+  }
+  msg.textContent="기록 저장 중…";msg.className="savemsg";
+  fetch(SCRIPT_URL,{
+    method:"POST",
+    body:JSON.stringify(data)
+    // 주의: Content-Type 헤더를 넣지 않아야 Apps Script가 preflight 없이 받습니다
+  })
+  .then(()=>{msg.textContent="✓ 기록이 저장되었습니다!";msg.className="savemsg ok";})
+  .catch(()=>{msg.textContent="✗ 저장 실패 — 네트워크를 확인하세요";msg.className="savemsg err";});
+}
+
+$("#againBtn").addEventListener("click",()=>{
+  $("#nameInput").value=playerName;     // 이름 유지
+  show("start");
+});
+</script>
+</body>
+</html>
